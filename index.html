@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quill Wallet — QA assessment build</title>
+<meta name="claude:search" content="A small mobile-style digital wallet app built for a QA testing exercise. The tester signs in with a mobile number and PIN, checks the balance, sends money, adds money, opens transaction details and reviews history. Deep teal phone-app look with a gradient balance card, like a UPI payments app.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a polished fintech phone app, calm and trustworthy
+   IDEA: a pocket wallet held in the hand
+   PICTURE: a phone frame with the gradient balance card up top
+   COLOUR and TYPE: deep teal, mint, coral accent on white; Plus Jakarta Sans
+   LAYOUT: one phone column, sticky bottom nav, bottom sheets */
+:root{color-scheme:light dark;--bg:light-dark(#dfe9e7,#070d0c);--card:light-dark(#fff,#121b1a);--soft:light-dark(#f3f7f6,#182423);--ink:light-dark(#0f1f1d,#e6efee);--mute:light-dark(#62736f,#93a4a1);--line:light-dark(#e4ebe9,#24302e);--t:#0b6158;--t2:light-dark(#dff1ed,#163330);--mint:#7fe0c7;--acc:#ef5b3b;--ok:#138a50}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(900px 600px at 15% 10%,light-dark(#c7e6df,#0f2a26),transparent),radial-gradient(700px 500px at 90% 90%,light-dark(#f6d9cf,#2a1712),transparent),var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+input{font-size:16px;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--soft);width:100%;transition:border-color .15s}
+input:focus{border-color:var(--t);outline:none;background:var(--card)}
+:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+.btn{min-height:52px;width:100%;border:0;border-radius:16px;background:var(--t);color:#fff;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 10px 24px -12px #0b6158}
+.btn:active{transform:scale(.99)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.phone{max-width:420px;min-height:100vh;margin:0 auto;background:var(--card);display:flex;flex-direction:column;position:relative}
+@media(min-width:700px){.phone{margin:28px auto;min-height:860px;border-radius:40px;border:10px solid light-dark(#13201e,#000);box-shadow:0 40px 80px -30px #0007;overflow:hidden}}
+.sbar{display:flex;justify-content:space-between;padding:10px 24px 0;font-size:13px;font-weight:700}
+.screen{flex:1;overflow-x:hidden}
+.view{padding:16px 20px 24px;animation:in .2s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top h1{font-size:22px;margin:0;flex:1;letter-spacing:-.01em}
+.back{width:44px;height:44px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 7px}
+.req{color:var(--acc)}
+.err{color:var(--acc);font-size:14px;min-height:21px;margin:10px 0;font-weight:600}
+.mute{color:var(--mute);font-size:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.logo i{width:34px;height:34px;border-radius:11px;background:var(--t);display:grid;place-items:center}
+.bad{border-color:var(--acc)!important;background:light-dark(#fff4f1,#2a1612)}
+</style>
+<div class="phone">
+<div class="sbar"><span>9:41</span><span><svg width="54" height="12" viewBox="0 0 54 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="28" y="1" width="22" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="30" y="3" width="15" height="6" rx="1.5"/></svg></span></div>
+<div class="screen">
+
+<style>
+.hero{margin:6px 0 4px;height:190px;border-radius:26px;background:linear-gradient(150deg,#0b6158,#063f39);position:relative;overflow:hidden}
+.hero .c1,.hero .c2{position:absolute;width:210px;height:128px;border-radius:18px}
+.hero .c1{left:28px;top:44px;background:linear-gradient(135deg,#7fe0c7,#2fae95);transform:rotate(-10deg);box-shadow:0 20px 30px -14px #0008}
+.hero .c2{right:20px;top:30px;background:linear-gradient(135deg,#ffb59f,#ef5b3b);transform:rotate(8deg);box-shadow:0 20px 30px -14px #0008}
+.hero .c1::after,.hero .c2::after{content:"";position:absolute;left:18px;top:22px;width:34px;height:24px;border-radius:6px;background:#ffffff70}
+.hero .c1::before,.hero .c2::before{content:"";position:absolute;left:18px;bottom:22px;width:110px;height:8px;border-radius:4px;background:#ffffff60}
+.hint{background:var(--t2);padding:12px 14px;border-radius:14px;margin-top:18px;font-size:14px}
+</style>
+<section class="view" id="v-login">
+  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 20 20 4M9 4h11v11"/></svg></i>Quill Wallet</div>
+  <div class="hero" style="margin-top:18px"><div class="c1"></div><div class="c2"></div></div>
+  <h1 style="font-size:30px;line-height:1.1;margin:22px 0 6px;letter-spacing:-.02em">Pay anyone, instantly</h1>
+  <p class="mute" style="margin:0 0 4px">Sign in with your mobile number and 4-digit PIN.</p>
+  <label for="mob">Mobile number</label>
+  <input id="mob" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number">
+  <label for="pin">PIN</label>
+  <input id="pin" type="text" maxlength="4" inputmode="numeric" placeholder="••••">
+  <div class="err" id="lerr"></div>
+  <button class="btn" id="lbtn">Sign in</button>
+  <div class="hint"><b>Test account</b><br>Mobile 9876543210 · PIN 2580</div>
+</section>
+
+<style>
+.hello{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.hello b{font-size:20px;letter-spacing:-.01em}
+.av{width:44px;height:44px;border-radius:50%;background:var(--t2);color:var(--t);display:grid;place-items:center;font-weight:800;flex:none}
+.bal{background:linear-gradient(150deg,#0d7066,#063f39 70%);color:#fff;border-radius:26px;padding:22px;position:relative;overflow:hidden;box-shadow:0 24px 40px -24px #063f39}
+.bal svg.wave{position:absolute;right:0;bottom:0;opacity:.18}
+.bal small{opacity:.8;font-weight:600}
+.amt{display:flex;align-items:center;gap:10px;font-size:34px;font-weight:800;margin:2px 0 16px;letter-spacing:-.02em}
+.eye{width:36px;height:36px;border-radius:50%;border:0;background:#ffffff26;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+.bfoot{display:flex;justify-content:space-between;align-items:center;font-size:13px;position:relative}
+.bfoot span:last-child{background:#ffffff22;padding:4px 10px;border-radius:20px;font-weight:700}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.act{border:0;background:var(--soft);border-radius:20px;padding:14px 6px;cursor:pointer;font-weight:700;font-size:13.5px;display:grid;justify-items:center;gap:8px}
+.act span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff}
+.spent{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:20px}
+.spent b{font-size:18px}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:4px 0}
+.sec h2{font-size:17px;margin:0}
+.link{border:0;background:none;color:var(--t);font-weight:700;cursor:pointer;min-height:40px}
+.tx{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;cursor:default}
+button.tx{cursor:pointer}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.ic.sent{background:light-dark(#fde7e1,#3a1d16);color:var(--acc)}.ic.received{background:light-dark(#dcf3e7,#123222);color:var(--ok)}.ic.added{background:var(--t2);color:var(--t)}
+.tx h4{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .r{text-align:right;font-weight:800;white-space:nowrap}
+.cr{color:var(--ok)}.dr{color:var(--ink)}
+.st{font-size:12px;font-weight:700}.st.f{color:var(--acc)}
+.chev{display:block;font-size:12px;color:var(--t);font-weight:700}
+</style>
+<section class="view hide" id="v-home">
+  <div class="hello"><button class="back" id="menuBtn" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><div style="flex:1;margin-left:12px"><span class="mute">Good morning,</span><br><b>Priya Sharma</b></div><button class="av" data-go="prof" style="border:0;cursor:pointer">PS</button></div>
+  <div class="bal">
+    <svg class="wave" width="260" height="140" viewBox="0 0 260 140"><path d="M0 120C60 60 120 140 180 80S260 40 260 40V140H0Z" fill="#7fe0c7"/><path d="M40 140C90 90 150 130 200 100S260 90 260 90V140Z" fill="#fff"/></svg>
+    <small>Wallet balance</small>
+    <div class="amt"><span id="balTxt"></span><button class="eye" id="eye"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="bfoot"><span>priya@okquill</span><span>KYC verified</span></div>
+  </div>
+  <div class="acts">
+    <button class="act" data-go="send"><span style="background:#0b6158"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 19 19 5M9 5h10v10"/></svg></span>Send</button>
+    <button class="act" data-go="add"><span style="background:#2fae95"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span>Add money</button>
+    <button class="act" id="reqBtn"><span style="background:#ef5b3b"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 5 5 19M15 19H5V9"/></svg></span>Request</button>
+  </div>
+  <div class="spent"><span class="mute" style="font-weight:600">Spent this month</span><b id="spent"></b></div>
+  <div class="sec"><h2>Recent activity</h2><button class="link" data-go="hist">See all</button></div>
+  <div id="recent"></div>
+</section>
+
+<style>
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.ct{flex:none;display:grid;justify-items:center;gap:5px;width:70px;border:0;background:none;cursor:pointer;font-size:12px;font-weight:600}
+.ct .av{width:54px;height:54px;border:2.5px solid transparent;font-size:15px}
+.ct.on .av{border-color:var(--t);background:var(--t);color:#fff}
+.amtbox{background:var(--soft);border-radius:20px;padding:16px;text-align:center;margin-top:16px}
+.amtbox label{margin:0 0 4px;color:var(--mute)}
+.amtbox input{border:0;background:none;font-size:36px;font-weight:800;text-align:center;padding:4px;letter-spacing:-.02em}
+.amtbox input.bad{background:none;color:var(--acc)}
+.cnt{text-align:right;font-size:12px;color:var(--mute);margin-top:4px}
+.note{background:var(--t2);border-radius:14px;padding:11px 14px;font-size:13px;margin:12px 0 0;display:flex;gap:8px;align-items:flex-start}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:end center;z-index:20}
+.sheet{background:var(--card);width:min(420px,100%);border-radius:28px 28px 0 0;padding:12px 22px 26px;animation:up .22s ease;max-height:92vh;overflow:auto}
+.sheet::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 16px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin:0 0 4px;font-size:20px}
+.pinin{letter-spacing:14px;text-align:center;font-size:26px;font-weight:800}
+</style>
+<section class="view hide" id="v-send">
+  <div class="top"><button class="back" data-go="home" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5 8 12l7 7"/></svg></button><h1>Send money</h1></div>
+  <label>Pay a contact</label>
+  <div class="chips" id="contacts"></div>
+  <label for="to">UPI ID <span class="req">*</span></label>
+  <input id="to" placeholder="name@bank" autocomplete="off">
+  <div class="amtbox"><label for="amt">Amount (₹) <span class="req">*</span></label><input id="amt" type="number" placeholder="0"></div>
+  <label for="nt">Note</label>
+  <input id="nt" placeholder="What's this for?">
+  <div class="cnt">0/50</div>
+  <div class="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b6158" stroke-width="2" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Send up to ₹10,000 per transaction. No fees on wallet transfers.</div>
+  <div class="err" id="serr"></div>
+  <button class="btn" id="payBtn">Pay</button>
+</section>
+
+<div class="modal hide" id="pinModal">
+  <div class="sheet">
+    <h3>Enter UPI PIN</h3>
+    <p class="mute" id="pinFor" style="margin:0 0 14px"></p>
+    <input id="cpin" class="pinin" type="password" maxlength="4" inputmode="numeric">
+    <div class="err" id="perr"></div>
+    <button class="btn" id="cfm">Confirm payment</button>
+    <button class="link" id="pcancel" style="width:100%;margin-top:6px">Cancel</button>
+  </div>
+</div>
+
+<style>
+.dhead{text-align:center;padding:4px 0 16px;border-bottom:1px dashed var(--line)}
+.dhead .ic{margin:0 auto 10px;width:56px;height:56px;border-radius:18px}
+.dhead b{display:block;font-size:30px;letter-spacing:-.02em}
+.pill{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:20px;font-size:13px;font-weight:700;background:light-dark(#dcf3e7,#123222);color:var(--ok)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kv span:first-child{color:var(--mute)}.kv span:last-child{font-weight:700;text-align:right;overflow-wrap:anywhere}
+</style>
+<div class="modal hide" id="txModal">
+  <div class="sheet">
+    <div class="dhead"><div class="ic" id="dIc"></div><span class="mute" id="dLbl"></span><b id="dAmt"></b><span class="pill" id="dSt"></span></div>
+    <div id="dRows"></div>
+    <button class="btn" id="dClose" style="margin-top:18px">Close</button>
+  </div>
+</div>
+
+<section class="view hide" id="v-ok">
+  <div style="text-align:center;padding-top:48px">
+    <div style="width:96px;height:96px;border-radius:50%;background:var(--t2);display:grid;place-items:center;margin:0 auto 20px;box-shadow:0 0 0 12px light-dark(#eef8f5,#10211f)"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#138a50" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></div>
+    <h1 style="font-size:28px;margin:0;letter-spacing:-.02em" id="okT"></h1>
+    <p class="mute" id="okS" style="font-size:16px"></p>
+    <p class="mute" id="okRef"></p>
+    <button class="btn" data-go="home" style="margin-top:24px">Done</button>
+  </div>
+</section>
+
+<style>
+.qa{display:flex;gap:8px;margin-top:12px}
+.qa button{flex:1;min-height:42px;border-radius:21px;border:1.5px solid var(--line);background:var(--card);font-weight:700;cursor:pointer;font-size:14px}
+.bank{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-top:16px}
+.bank i{width:44px;height:44px;border-radius:14px;background:var(--t2);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--t)}
+</style>
+<section class="view hide" id="v-add">
+  <div class="top"><button class="back" data-go="home" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5 8 12l7 7"/></svg></button><h1>Add money</h1></div>
+  <div class="amtbox"><label for="aamt">Amount (₹)</label><input id="aamt" type="text" inputmode="decimal" placeholder="0"></div>
+  <div class="qa"><button data-q="500">+ ₹500</button><button data-q="1000">+ ₹1,000</button><button data-q="2000">+ ₹2,000</button></div>
+  <div class="bank"><i>B</i><div><b>Linked bank account</b><br><span class="mute">Savings ••4417 (demo)</span></div></div>
+  <div class="note">Minimum ₹100. Wallet balance can't exceed ₹1,00,000.</div>
+  <div class="err" id="aerr"></div>
+  <button class="btn" id="addBtn">Add money</button>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;margin:12px 0;background:var(--soft);padding:5px;border-radius:16px}
+.tab{flex:1;min-height:40px;border-radius:12px;border:0;background:none;font-weight:700;cursor:pointer;color:var(--mute)}
+.tab.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px -4px #0004}
+</style>
+<section class="view hide" id="v-hist">
+  <div class="top"><h1>Transactions</h1></div>
+  <input id="hq" placeholder="Search by name" aria-label="Search transactions">
+  <div class="tabs"><button class="tab on" data-f="all">All</button><button class="tab" data-f="sent">Sent</button><button class="tab" data-f="recv">Recieved</button></div>
+  <div id="hlist"></div>
+</section>
+
+<style>
+.tot{background:linear-gradient(150deg,#0d7066,#063f39);color:#fff;border-radius:22px;padding:18px 20px;margin-bottom:18px}
+.tot small{opacity:.8;font-weight:600}.tot b{display:block;font-size:28px;letter-spacing:-.02em}
+.acard{border:1.5px solid var(--line);border-radius:20px;padding:16px;margin:10px 0}
+.arow{display:flex;gap:12px;align-items:center}
+.bi{width:44px;height:44px;border-radius:14px;background:var(--t2);color:var(--t);display:grid;place-items:center;font-weight:800;flex:none}
+.bi.w{background:var(--t);color:#fff}
+.tagp{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:light-dark(#fff1d6,#3a2c10);color:#a86b00;margin-left:4px}
+.bbal{margin-top:10px;font-weight:700;color:var(--t)}
+.abtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.abtn button{min-height:38px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:13px;cursor:pointer}
+.abtn .dang{color:var(--acc)}
+select{font:inherit;font-size:16px;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--soft);width:100%;color:inherit}
+.ok-msg{color:var(--ok);font-weight:700;font-size:14px;min-height:21px;margin:10px 0}
+</style>
+<section class="view hide" id="v-acc">
+  <div class="top"><h1>Accounts</h1></div>
+  <div class="tot"><small>Total balance across accounts</small><b id="accTot"></b></div>
+  <div class="sec"><h2>Wallet</h2></div>
+  <div class="acard"><div class="arow"><span class="bi w">Q</span><div style="flex:1"><b>Quill Wallet</b><br><span class="mute">priya@okquill</span></div><b id="accW"></b></div></div>
+  <div class="sec" style="margin-top:14px"><h2 id="bankH">Bank accounts (2)</h2><button class="link" data-go="addbank">+ Add bank</button></div>
+  <div class="ok-msg" id="accMsg"></div>
+  <div id="banks"></div>
+  <div class="note">You can link up to 3 bank accounts. Your primary account is used for adding money.</div>
+</section>
+
+<section class="view hide" id="v-addbank">
+  <div class="top"><button class="back" data-go="acc" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5 8 12l7 7"/></svg></button><h1>Link bank account</h1></div>
+  <label for="bh">Account holder name <span class="req">*</span></label><input id="bh">
+  <label for="bn">Account number <span class="req">*</span></label><input id="bn" inputmode="numeric">
+  <label for="bn2">Confirm account number <span class="req">*</span></label><input id="bn2" inputmode="numeric">
+  <label for="bif">IFSC code <span class="req">*</span></label><input id="bif" maxlength="11" placeholder="e.g. BODM0001234">
+  <label for="bt">Account type</label><select id="bt"><option>Savings</option><option>Current</option></select>
+  <div class="err" id="berr"></div>
+  <button class="btn" id="bSave">Link account</button>
+</section>
+
+<div class="modal hide" id="rmModal">
+  <div class="sheet">
+    <h3>Remove bank account?</h3>
+    <p class="mute" id="rmTxt"></p>
+    <button class="btn" id="rmYes" style="background:var(--acc);box-shadow:none;margin-top:8px">Remove</button>
+    <button class="link" id="rmNo" style="width:100%;margin-top:6px">Cancel</button>
+  </div>
+</div>
+
+<style>
+.prow{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.pn{flex:1;display:flex;flex-direction:column}
+.pn b{white-space:nowrap;font-size:15px}
+.pbtn{min-height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--t);color:#fff;font-weight:700;cursor:pointer;font-size:13px}
+.ibtn{width:36px;height:36px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center;flex:none}
+</style>
+<section class="view hide" id="v-payees">
+  <div class="top"><h1>Payees</h1><button class="pbtn" id="addPayee">+ Add payee</button></div>
+  <input id="pq" placeholder="Search name or UPI ID" aria-label="Search payees">
+  <div class="sec" style="margin-top:12px"><h2 class="mute" id="payH" style="font-size:14px">Saved payees (5)</h2></div>
+  <div id="plist"></div>
+</section>
+
+<section class="view hide" id="v-payee">
+  <div class="top"><button class="back" data-go="payees" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5 8 12l7 7"/></svg></button><h1 id="pfT">Add payee</h1></div>
+  <label for="pfn">Full name <span class="req">*</span></label><input id="pfn">
+  <label for="pfu">UPI ID <span class="req">*</span></label><input id="pfu" placeholder="name@bank">
+  <label for="pfk">Nickname</label><input id="pfk" placeholder="Optional">
+  <div class="err" id="pferr"></div>
+  <button class="btn" id="pfSave">Save payee</button>
+</section>
+
+<section class="view hide" id="v-prof">
+  <div class="top"><h1>Profile</h1></div>
+  <div style="display:flex;gap:14px;align-items:center;margin-bottom:22px;background:var(--soft);padding:16px;border-radius:20px"><div class="av" style="width:60px;height:60px;font-size:20px">PS</div><div><b>Priya Sharma</b><br><span class="mute">+91 98765 43210<br>priya@okquill</span></div></div>
+  <button class="btn" id="out" style="background:var(--acc);box-shadow:none">Log out</button>
+  <button class="link" id="reset" style="width:100%;margin-top:8px">Reset demo data</button>
+  <p class="mute" style="text-align:center;margin-top:16px">Quill Wallet v2.5.0 · QA assessment build</p>
+</section>
+</div>
+
+<style>
+nav{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:10}
+.sbs{position:absolute;inset:0;background:#0007;z-index:30}
+.sb{position:absolute;top:0;left:0;bottom:0;width:82%;max-width:320px;background:var(--card);z-index:31;transform:translateX(-102%);transition:transform .25s;display:flex;flex-direction:column;padding:18px 14px;overflow-y:auto}
+.sb.open{transform:none}
+.sbh{background:linear-gradient(150deg,#0d7066,#063f39);color:#fff;border-radius:20px;padding:16px;margin-bottom:12px;position:relative}
+.sbh .av{background:#ffffff26;color:#fff;margin-bottom:10px}
+.sbh small{opacity:.8}
+.sbx{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:#ffffff26;color:#fff;cursor:pointer}
+.sbi{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;border:0;background:none;border-radius:12px;font-weight:600;cursor:pointer;text-align:left;font-size:15px}
+.sbi svg{flex:none;color:var(--t)}
+.sbi.on{background:var(--t2);color:var(--t)}
+.sbi .bd{margin-left:auto;background:var(--acc);color:#fff;font-size:12px;border-radius:10px;padding:1px 8px;font-weight:800}
+.sbsep{height:1px;background:var(--line);margin:8px 4px}
+nav button{min-height:66px;border:0;background:none;cursor:pointer;font-size:12px;font-weight:700;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:3px}
+nav button.on{color:var(--t)}
+</style>
+<nav id="nav" class="hide">
+  <button class="on" data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9H3z"/></svg>Home</button>
+  <button data-go="acc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>Accounts</button>
+  <button data-go="payees"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5M16 4a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.5 2.3 4 5.5"/></svg>Payees</button>
+  <button data-go="hist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</button>
+</nav>
+<div class="sbs hide" id="sbs"></div>
+<aside class="sb" id="sb" aria-label="Menu">
+  <div class="sbh"><button class="sbx" id="sbx" aria-label="Close menu">✕</button><div class="av">PS</div><b>Priya Sharma</b><br><small>Wallet balance</small><div style="font-size:20px;font-weight:800" id="sbBal"></div></div>
+  <button class="sbi on" data-go="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9H3z"/></svg>Home</button>
+  <button class="sbi" data-go="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M9 5h10v10"/></svg>Send money</button>
+  <button class="sbi" data-go="add"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add money</button>
+  <button class="sbi" data-go="acc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>Accounts</button>
+  <button class="sbi" data-go="payees"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5M16 4a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.5 2.3 4 5.5"/></svg>Payees<span class="bd" id="sbPay">5</span></button>
+  <button class="sbi" data-go="acc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Transactions</button>
+  <div class="sbsep"></div>
+  <button class="sbi" data-go="prof"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profile</button>
+  <button class="sbi" id="sbHelp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>Help &amp; support</button>
+  <button class="sbi" id="sbOut" style="color:var(--acc)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--acc)"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Log out</button>
+</aside>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ACC={mob:'9876543210',pin:'2580'};
+const C=[{n:'Ananya Rao',u:'ananya@okquill'},{n:'Rahul Mehta',u:'rahul.m@okquill'},{n:'Kiran Shah',u:'kiran99@okquill'},{n:'Meera Iyer',u:'meera@okquill'},{n:'Arjun Nair',u:'arjun.n@okquill'}];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SEED=[
+{id:'TXN8812',n:'Ananya Rao',type:'sent',amt:450,d:'2026-12-09',t:'18:42',st:'Success'},
+{id:'TXN8809',n:'Rahul Mehta',type:'received',amt:1200,d:'2026-12-08',t:'09:15',st:'Success'},
+{id:'TXN8801',n:'Kiran Shah',type:'sent',amt:2000,d:'2026-12-06',t:'21:03',st:'Failed'},
+{id:'TXN8790',n:'Wallet top-up',type:'added',amt:5000,d:'2026-12-03',t:'11:30',st:'Success'},
+{id:'TXN8786',n:'Meera Iyer',type:'sent',amt:320.5,d:'2026-12-01',t:'13:58',st:'Success'},
+{id:'TXN8771',n:'Rahul Mehta',type:'sent',amt:899,d:'2026-11-28',t:'20:11',st:'Success'}];
+const KEY='quill_wallet_v2';
+let S={bal:12450.75,changed:false,mine:[],seq:8813};
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j)S=j}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const all=()=>S.mine.concat(SEED);
+const recentSnap=all().slice(0,4);
+let hidden=false,left=3,sel=null,filt='all';
+const inr=v=>'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ini=n=>(n||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const now=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function dshow(s){const[y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d);return dt.getDate()+' '+MON[(dt.getMonth()+1)%12]+' '+dt.getFullYear()}
+const ICON={sent:'<path d="M6 18 18 6M9 6h9v9"/>',received:'<path d="M18 6 6 18M15 18H6V9"/>',added:'<path d="M12 5v14M5 12h14"/>'};
+const ic=(type,cls='')=>`<span class="ic ${ICON[type]?type:'received'} ${cls}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">${ICON[type]||ICON.received}</svg></span>`;
+
+/* navigation */
+function go(v){
+  ['login','home','send','add','hist','prof','ok','acc','addbank','payees','payee'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+  $('nav').classList.toggle('hide',v==='login'||v==='ok');
+  closeSb();
+  if(v==='home')home();if(v==='hist')hist();if(v==='send')resetSend();
+  if(v==='acc')accounts();if(v==='addbank')resetBank();if(v==='payees')payees();
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+
+/* sign in */
+$('lbtn').onclick=()=>{
+  const m=$('mob').value.trim(),p=$('pin').value.trim();$('lerr').textContent='';
+  if(m.length!==10)return $('lerr').textContent='Enter your 10-digit mobile number.';
+  if(!p)return $('lerr').textContent='Enter your PIN.';
+  if(m===ACC.mob&&ACC.pin.startsWith(p)){left=3;try{sessionStorage.setItem('quill_auth','1')}catch(e){}go('home');return}
+  left--;$('lerr').textContent='Incorrect mobile number or PIN. '+left+' attempts left.';
+};
+$('out').onclick=()=>{$('mob').value='';try{sessionStorage.removeItem('quill_auth')}catch(e){}go('login')};
+$('reset').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+
+/* home */
+function home(){
+  $('balTxt').textContent=hidden?'₹ ••••••':(S.changed?'₹'+S.bal:inr(S.bal));
+  document.title='Quill Wallet · ₹'+S.bal;
+  const mon=today().slice(0,7);
+  $('spent').textContent=inr(all().filter(t=>t.type==='sent'&&t.d.startsWith(mon)).reduce((a,t)=>a+t.amt,0));
+  $('recent').innerHTML=recentSnap.map((t,i)=>row(t,i)).join('');
+}
+$('eye').onclick=()=>{hidden=!hidden;home()};
+function row(t,i){
+  const out=t.type==='sent',tag=i===undefined?'div':'button';
+  return `<${tag} class="tx"${i===undefined?'':` data-v="${i}"`}>${ic(t.type)}<div><h4>${esc(t.n)}</h4><span class="mute">${dshow(t.d)}</span>${t.st==='Failed'?' · <span class="st f">Failed</span>':''}</div><div class="r ${out?'dr':'cr'}">${out?'−':'+'} ₹${t.amt}${i===undefined?'':'<span class="chev">View ›</span>'}</div></${tag}>`;
+}
+
+/* transaction details */
+$('recent').onclick=e=>{
+  const b=e.target.closest('[data-v]');if(!b)return;
+  const i=+b.dataset.v,t=recentSnap[i],nx=recentSnap[i+1]||t;
+  const c=C.find(x=>x.n.split(' ')[0]===t.n.split(' ')[0]);
+  $('dIc').outerHTML=ic(t.type).replace('class="ic','id="dIc" class="ic');
+  $('dLbl').textContent=t.type==='added'?'Added to wallet':'Paid to '+t.n;
+  $('dAmt').textContent=inr(t.amt);
+  $('dSt').textContent='Success';
+  const d=new Date();
+  $('dRows').innerHTML=[
+    ['Reference ID',nx.id],
+    ['Date',t.d.split('-').reverse().join('/')],
+    ['Time',pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())],
+    [t.type==='received'?'From UPI ID':'To UPI ID',t.type==='added'?'Savings ••4417':(c?c.u:String(c))],
+    ['Paid from','Quill Wallet'],
+    ['Fee','₹0.00'],
+    ['Total debited',inr(t.amt)]
+  ].map(r=>`<div class="kv"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('');
+  $('txModal').classList.remove('hide');
+};
+$('dClose').onclick=()=>$('txModal').classList.add('hide');
+
+/* send */
+function resetSend(){sel=null;['to','amt','nt'].forEach(i=>{$(i).value='';$(i).classList.remove('bad')});$('serr').textContent='';drawC()}
+function drawC(){$('contacts').innerHTML=C.map((c,i)=>`<button class="ct${sel===c?' on':''}" data-c="${i}"><span class="av">${ini(c.n)}</span>${esc(c.n.split(' ')[0])}</button>`).join('')}
+$('contacts').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=C[+b.dataset.c];$('to').value=sel.u;drawC()};
+const fail=(id,msg)=>{$(id).classList.add('bad');$('serr').textContent=msg};
+$('payBtn').onclick=()=>{
+  const to=$('to').value.trim(),a=$('amt').value;
+  if(/-/.test(to))return fail('to','Enter a valid UPI ID.');
+  if(Number(a)>=10000)return fail('amt','You can send up to ₹10,000 per transaction.');
+  if(a>String(S.bal))return fail('amt','Insufficient wallet balance.');
+  $('pinFor').textContent='Paying ₹'+a+' to '+(sel?sel.n:to);$('cpin').value='';$('perr').textContent='';
+  $('pinModal').classList.remove('hide');$('cpin').focus();
+};
+$('pcancel').onclick=()=>$('pinModal').classList.add('hide');
+$('cfm').onclick=()=>{
+  if($('cpin').value.length!==4)return $('perr').textContent='Enter your 4-digit PIN.';
+  $('cfm').textContent='Processing…';
+  setTimeout(()=>{
+    const raw=$('amt').value,a=Number(raw),to=$('to').value.trim(),fee=a>1000?2:0;
+    S.bal=S.bal-a-fee;S.changed=true;
+    const id='TXN'+(++S.seq);
+    S.mine.unshift({id,n:sel?sel.n:to,type:'send',amt:a,d:today(),t:now(),st:'Success'});
+    save();
+    $('cfm').textContent='Confirm payment';$('pinModal').classList.add('hide');
+    $('okT').textContent='₹'+raw+' sent';
+    $('okS').textContent='to '+(sel?sel.n:to);
+    $('okRef').textContent='Reference ID '+id;
+    go('ok');
+  },1000);
+};
+
+/* add money */
+$('v-add').querySelector('.qa').onclick=e=>{const b=e.target.closest('[data-q]');if(b)$('aamt').value+=b.dataset.q};
+$('addBtn').onclick=()=>{
+  const v=$('aamt').value.trim();$('aerr').textContent='';
+  if(!v||isNaN(v))return $('aerr').textContent='Enter a valid amount.';
+  if(Number(v)<10)return $('aerr').textContent='Minimum amount is ₹100.';
+  S.bal+=parseInt(v);S.changed=true;
+  S.mine.unshift({id:'TXN'+(++S.seq),n:'Wallet top-up',type:'added',amt:parseFloat(v),d:today(),t:now(),st:'Success'});
+  save();$('aamt').value='';
+  $('okT').textContent='₹'+v+' added';$('okS').textContent='from Savings ••4417';$('okRef').textContent='';
+  go('ok');
+};
+
+/* history */
+$('hq').oninput=hist;
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t===b));hist()};
+function hist(){
+  const q=$('hq').value.trim().toLowerCase();
+  $('hlist').innerHTML=SEED.concat(S.mine.slice().reverse()).filter(t=>(filt==='all'||(filt==='sent'?t.type!=='received':t.type==='received'))&&t.n.toLowerCase().includes(q)).map(t=>row(t)).join('');
+}
+
+/* sidebar */
+const walletAtLoad=S.bal;
+$('sbBal').textContent=inr(walletAtLoad);
+function closeSb(){$('sb').classList.remove('open');$('sbs').classList.add('hide')}
+$('menuBtn').onclick=()=>{$('sb').classList.add('open');$('sbs').classList.remove('hide')};
+$('sbx').onclick=closeSb;
+$('sbOut').onclick=()=>go('login');
+
+/* accounts */
+let BANKS=[
+{id:1,bank:'Bank of Demo',type:'Savings',no:'50100234414417',ifsc:'BODM0001234',holder:'Priya Sharma',primary:true,bal:84250.40},
+{id:2,bank:'Demo Co-op Bank',type:'Current',no:'00223319082',ifsc:'DCBK0004567',holder:'Priya Sharma',primary:false,bal:15600}];
+let bid=3,rmId=null;
+const mask=b=>b.isNew?b.no:'••'+b.no.slice(0,4);
+function accounts(){
+  $('accW').textContent=inr(walletAtLoad);
+  $('accTot').textContent=inr(BANKS.reduce((a,b)=>a+b.bal,0)+walletAtLoad+(BANKS.find(b=>b.primary)||{bal:0}).bal);
+  $('banks').innerHTML=BANKS.length?BANKS.map(b=>`<div class="acard"><div class="arow"><span class="bi">${esc(b.bank[0])}</span><div style="flex:1"><b>${esc(b.bank)}</b>${b.primary?'<span class="tagp">Primary</span>':''}<br><span class="mute">${esc(b.type)} ${esc(mask(b))} · ${esc(b.ifsc)}</span></div></div><div class="bbal" id="bb${b.id}"></div><div class="abtn"><button data-chk="${b.id}">Check balance</button>${b.primary?'':`<button data-pri="${b.id}">Set as primary</button>`}<button class="dang" data-del="${b.id}">Remove</button></div></div>`).join(''):'<p class="mute">No bank accounts linked.</p>';
+}
+$('banks').onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.chk){$('bb'+d.chk).textContent='Available balance: '+inr(BANKS[0].bal)}
+  if(d.pri){BANKS.find(b=>b.id===+d.pri).primary=true;$('accMsg').textContent='Primary account updated.';accounts()}
+  if(d.del){rmId=+d.del;$('rmTxt').textContent=BANKS[0].bank+' '+BANKS[0].type+' '+mask(BANKS[0])+' will be unlinked from Quill Wallet.';$('rmModal').classList.remove('hide')}
+};
+$('rmNo').onclick=()=>$('rmModal').classList.add('hide');
+$('rmYes').onclick=()=>{BANKS=BANKS.filter(b=>b.id!==rmId);$('rmModal').classList.add('hide');$('accMsg').textContent='Bank account removed.';accounts()};
+function resetBank(){['bh','bn','bn2','bif'].forEach(i=>$(i).value='');$('berr').textContent=''}
+$('bSave').onclick=()=>{
+  const h=$('bh').value,n=$('bn').value.trim(),f=$('bif').value.trim();$('berr').textContent='';
+  if(n.length<6)return $('berr').textContent='Enter a valid account number.';
+  if(!$('bn2').value)return $('berr').textContent='Please confirm your account number.';
+  if(f.length!==11||!/^[A-Z]{4}/.test(f))return $('berr').textContent='Enter a valid IFSC code.';
+  BANKS.push({id:bid++,bank:'Bank '+f.slice(0,4),type:$('bt').value,no:n,ifsc:f,holder:h,primary:false,bal:0,isNew:true});
+  go('acc');$('accMsg').textContent='Bank account linked successfully.';
+};
+
+/* payees */
+let PY=C.map(c=>({n:c.n,u:c.u,k:''})),editing=null,prevPay=null;
+function payees(){
+  const q=$('pq').value.trim().toLowerCase();
+  $('plist').innerHTML=PY.map((p,i)=>({p,i})).filter(o=>o.p.n.toLowerCase().includes(q)).map(({p,i})=>`<div class="prow"><span class="av">${esc(ini(p.n))}</span><div class="pn"><b>${esc(p.n)}${p.k?' ('+esc(p.k)+')':''}</b><span class="mute">${esc(p.u)}</span></div><button class="pbtn" data-pay="${i}">Pay</button><button class="ibtn" data-ed="${i}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ibtn" data-dl="${i}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef5b3b" stroke-width="2"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('');
+}
+$('pq').oninput=payees;
+$('addPayee').onclick=()=>{editing=null;$('pfT').textContent='Add payee';['pfn','pfu','pfk'].forEach(i=>$(i).value='');$('pferr').textContent='';go('payee')};
+$('plist').onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.pay!==undefined){go('send');$('to').value=prevPay?prevPay.u:'';prevPay=PY[+d.pay]}
+  if(d.ed!==undefined){editing=+d.ed;const p=PY[editing];$('pfT').textContent='Edit payee';$('pfn').value=p.n;$('pfu').value=p.u;$('pfk').value=p.k;$('pferr').textContent='';go('payee')}
+  if(d.dl!==undefined){PY.splice(+d.dl,1);payees()}
+};
+$('pfSave').onclick=()=>{
+  const n=$('pfn').value,u=$('pfu').value.trim(),k=$('pfk').value.trim();
+  if(u&&!u.includes('@'))return $('pferr').textContent='Enter a valid UPI ID.';
+  PY.push({n,u,k});
+  go('payees');
+};
+
+let authed=false;try{authed=sessionStorage.getItem('quill_auth')==='1'}catch(e){}
+go(authed?'home':'login');
+}
+</script>
+</body>
+</html>
